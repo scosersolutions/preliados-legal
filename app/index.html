@@ -154,7 +154,6 @@
       </a>
     </div>
     <div class="store">
-      <!-- Sin href hasta que la ficha de Play sea pública (ANDROID_PUBLIC). -->
       <a id="android" class="badge">
         <img src="/app/badge-google-play-es.png" alt="Disponible en Google Play" width="134" height="52">
       </a>
@@ -176,10 +175,10 @@
   // («Generar un enlace de campaña»). Vacío = el enlace funciona pero la
   // descarga no se atribuye al canal en iOS.
   //
-  // ANDROID_PUBLIC: ponlo a true el día que la ficha de Google Play sea
-  // pública. Hasta entonces, mandar a Play daría un 404.
+  // La campaña permanece en borrador hasta que la ficha de Play sea pública.
+  // El enlace Android queda preparado para redirigir a Google Play al activarla.
   var PROVIDER_TOKEN = "129295635";
-  var ANDROID_PUBLIC = false;
+  var ANDROID_PUBLIC = true;
 
   var raw = new URLSearchParams(location.search).get("src") || "web";
   var src = raw.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 30) || "web";
