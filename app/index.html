@@ -154,14 +154,15 @@
       </a>
     </div>
     <div class="store">
-      <a id="android" class="badge">
+      <a id="android" class="badge" href="https://play.google.com/store/apps/details?id=com.scoser.preliados">
         <img src="/app/badge-google-play-es.png" alt="Disponible en Google Play" width="134" height="52">
       </a>
-      <span id="android-pronto" class="pronto">Muy pronto</span>
+      <span id="android-pronto" class="pronto" hidden>Muy pronto</span>
     </div>
   </div>
 
   <p class="nota">Get Preliados: the party card game for your pre-party.<br><a href="/">preliados.com</a></p>
+  <p class="nota">En determinados enlaces de campaña contamos por día las pulsaciones y los intentos de redirección a las tiendas. El contador no usa cookies ni identificadores y no registra descargas. El alojamiento puede generar registros técnicos de conexión. <a href="/legal/privacidad/">Privacidad</a>.</p>
 </main>
 
 <script>
@@ -192,13 +193,48 @@
   if (ANDROID_PUBLIC) {
     document.getElementById("android").href = android;
     document.getElementById("android-pronto").hidden = true;
+  } else {
+    document.getElementById("android").removeAttribute("href");
+    document.getElementById("android-pronto").hidden = false;
+  }
+
+  // QA explicitly shows links. Live paid and organic mobile redirects stay unchanged.
+  var STORE_CLICK_URL = "https://lnrvbmwsfffylnjogftc.supabase.co/functions/v1/store-clicks";
+  var trackedCampaign = /^(meta_a|qa_meta_valentina)$/.test(raw);
+  function reportStoreHandoff(store, kind) {
+    if (!STORE_CLICK_URL || !trackedCampaign) return;
+    try {
+      fetch(STORE_CLICK_URL, {
+        method: "POST",
+        body: raw + ":" + store + ":" + kind,
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        keepalive: true
+      }).catch(function () {});
+    } catch (_) {}
+  }
+
+  if (STORE_CLICK_URL && trackedCampaign) {
+    [["ios", "apple"], ["android", "google"]].forEach(function (item) {
+      document.getElementById(item[0]).addEventListener("click", function (event) {
+        if (!event.isTrusted || (item[1] === "google" && !ANDROID_PUBLIC)) return;
+        reportStoreHandoff(item[1], "click");
+      });
+    });
   }
 
   var ua = navigator.userAgent || "";
   var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var isAndroid = /Android/i.test(ua);
-  if (isIOS) location.replace(ios);
-  else if (isAndroid && ANDROID_PUBLIC) location.replace(android);
+  if (STORE_CLICK_URL && raw === "qa_meta_valentina" && new URLSearchParams(location.search).get("click_qa") === "1") { /* Let QA choose a store only on the explicit click test link. */ }
+  else if (isIOS) {
+    reportStoreHandoff("apple", "auto_redirect");
+    location.replace(ios);
+  }
+  else if (isAndroid && ANDROID_PUBLIC) {
+    reportStoreHandoff("google", "auto_redirect");
+    location.replace(android);
+  }
 </script>
 </body>
 </html>
